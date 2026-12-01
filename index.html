@@ -83,6 +83,12 @@ ul.notes li,ol.pri li{margin:6px 0}
 button.sm{padding:6px 12px;font-size:14px}
 label.chk{display:flex;align-items:center;gap:6px;font-size:14px}
 .cueCard{border-left:4px solid var(--k)}
+.moment dd.pre{white-space:pre-line}
+.sitBox{border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin:10px 0}
+.sitBox b{font-size:14px}
+.sitBox ul{margin:6px 0 2px;padding-left:18px;font-size:14px}
+.sitBox li{margin:3px 0}
+.ov .ovc #ovS{color:#ffd27a}
 .tag.k{color:var(--k)}
 ul.cues{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:4px}
 ul.cues button{width:100%;text-align:left;background:transparent;color:var(--text);border:1px solid var(--line);border-left:4px solid var(--k);border-radius:8px;padding:6px 10px;font-size:14px}
@@ -112,6 +118,8 @@ a{color:var(--accent)}
       <label>시작 진영
         <select id="side"><option value="">모름</option><option value="atk">공격</option><option value="def">수비</option></select>
       </label>
+      <label>내 요원<input id="agent" type="text" placeholder="예: 제트" list="agentList" style="width:110px"></label>
+      <label>맵<input id="map" type="text" placeholder="예: 어센트" style="width:110px"></label>
       <button id="go">분석 시작</button>
     </div>
     <progress id="bar" value="0" max="1" hidden></progress>
@@ -123,7 +131,7 @@ a{color:var(--accent)}
     <p class="note" id="reviewNote">분석이 끝나면 재생하는 동안 지금 장면에 대한 판단이 영상 위와 아래에 표시됩니다. 아쉬운 장면에 오면 잠시 멈춥니다.</p>
     <div class="stage" id="stage">
       <video id="player" controls playsinline preload="metadata" controlslist="nofullscreen"></video>
-      <div class="ov" id="ov" hidden><div id="ovH"></div><div class="ovc" id="ovC" hidden><b id="ovT"></b><span id="ovB"></span></div></div>
+      <div class="ov" id="ov" hidden><div id="ovH"></div><div class="ovc" id="ovC" hidden><b id="ovT"></b><span id="ovB"></span><span id="ovS"></span></div></div>
     </div>
     <div class="tl" id="tl" title="누르면 그 시점으로 이동합니다"><div class="ph" id="ph"></div></div>
     <p class="note" style="margin:0">타임라인 초록 칸은 이긴 라운드, 빨간 칸은 진 라운드입니다. 막대 색은 <span class="k-critical" style="color:var(--k)">치명적</span>, <span class="k-mistake" style="color:var(--k)">아쉬움</span>, <span class="k-good" style="color:var(--k)">잘함</span>, <span class="k-info" style="color:var(--k)">참고</span> 순입니다.</p>
@@ -142,7 +150,7 @@ a{color:var(--accent)}
     <div id="now"></div>
     <details id="proView" style="margin-top:12px">
       <summary>프로 POV와 나란히 보기</summary>
-      <p class="note">같은 요원과 맵의 프로 선수 시점 영상을 찾아 아래에 띄워 두고 비교할 수 있습니다. AI 코칭 설정에 내 요원과 맵을 적으면 그 조합으로 찾아 줍니다.</p>
+      <p class="note">같은 요원과 맵의 프로 선수 시점 영상을 찾아 아래에 띄워 두고 비교할 수 있습니다. 맨 위에 내 요원과 맵을 적으면 그 조합으로 찾아 줍니다.</p>
       <p><a id="proSearch" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/@valorantproplayerpovs/playlists">이 채널의 요원별 재생목록 보기</a></p>
       <div class="row"><input id="ytUrl" type="text" placeholder="유튜브 영상 링크 붙여넣기" style="flex:1;min-width:200px"><button class="ghost sm" id="ytLoad">불러오기</button></div>
       <div id="ytBox"></div>
@@ -199,8 +207,6 @@ a{color:var(--accent)}
         <select id="nframes"><option value="6">6장</option><option value="10" selected>10장</option><option value="14">14장</option></select>
       </label>
       <label class="chk"><input id="remember" type="checkbox"> 이 브라우저에 키 저장</label>
-      <label>내 요원 (선택)<input id="agent" type="text" placeholder="예: 제트" list="agentList"></label>
-      <label>맵 (선택)<input id="map" type="text" placeholder="예: 어센트"></label>
     </div>
     <p class="note" id="cost"></p>
     <div class="row"><button id="aiAll" disabled>모든 라운드 AI 코칭</button></div>
@@ -717,16 +723,18 @@ const SYSTEM=`너는 발로란트 경쟁전 코치다. 플레이어 본인의 1�
 8. 모든 텍스트는 한국어로 쓴다.
 9. 각 장면의 title은 영상 위에 자막처럼 띄울 10~20자 요약이다. 예시 "B 롱 재피크로 첫 데스"
 10. pro에는 같은 상황에서 프로 선수들이 흔히 택하는 운영을 한두 문장으로 쓴다. 특정 선수가 실제로 그렇게 했다고 지어내지 않는다.
-11. 라운드 정보에 "자동 분석이 찾은 아쉬운 점"이 있으면 그 시점 장면을 우선 확인하고, 장면으로 보아 사실이 아니면 그렇다고 밝힌다.`;
+11. 라운드 정보에 "자동 분석이 찾은 아쉬운 점"이 있으면 그 시점 장면을 우선 확인하고, 장면으로 보아 사실이 아니면 그렇다고 밝힌다.
+12. 각 장면의 skills에는 그 순간 쓰거나 아꼈어야 할 스킬과 쓰는 방법을 쓴다. 내 요원 스킬 목록이 주어지면 그 목록의 이름만 쓰고, 화면 아래쪽 스킬 아이콘에서 남은 충전 수나 궁극기 상태가 보이면 반영한다. 내 요원을 모르면 섬광, 연막, 정찰처럼 스킬 종류로 쓴다. 팀원 스킬과 타이밍을 맞춰야 하면 함께 적는다.`;
 const SCHEMA={type:'object',additionalProperties:false,required:['summary','moments','economy','spike','lesson','confidence'],properties:{
   summary:{type:'string',description:'이 라운드 흐름 요약 2~3문장'},
   moments:{type:'array',description:'핵심 장면 2~5개, 시간순',items:{type:'object',additionalProperties:false,
-    required:['frame','title','situation','choice','better','pro','why','rating'],properties:{
+    required:['frame','title','situation','choice','better','skills','pro','why','rating'],properties:{
       frame:{type:'integer',description:'근거가 된 장면 번호'},
       title:{type:'string',description:'영상 위에 띄울 10~20자 요약'},
       situation:{type:'string',description:'그 시점 상황. 남은 시간, 인원, 위치, 체력, 남은 스킬'},
       choice:{type:'string',description:'플레이어가 실제로 한 선택'},
       better:{type:'string',description:'더 나았을 구체적인 행동. 잘한 판단이면 계속 유지할 점'},
+      skills:{type:'string',description:'그 순간 쓰거나 아꼈어야 할 스킬과 쓰는 방법'},
       pro:{type:'string',description:'같은 상황에서 프로 선수들이 흔히 택하는 운영 한두 문장'},
       why:{type:'string',description:'그렇게 판단한 근거'},
       rating:{type:'string',enum:['good','ok','mistake','critical']}}}},
@@ -758,6 +766,7 @@ function roundContext(R){const e=R.eco,L=[];
   if(rr.length)L.push('자동 분석이 찾은 아쉬운 점 '+rr.map(r=>`영상 ${fmt(r.t)} ${r.title}. ${r.why}`).join(' / '));
   const ct=compText();if(ct)L.push(ct);
   const ag=$('agent').value.trim(),mp=$('map').value.trim();if(ag)L.push(`내 요원 ${ag}`);if(mp)L.push(`맵 ${mp}`);
+  const mk=myKit();if(mk)L.push('내 요원 스킬 목록 '+mk.kit.map(x=>abName(x)+(x[3]?' 궁극기':'')).join(', '));
   const q=($('q-'+R.round)||{}).value;if(q&&q.trim())L.push(`플레이어 질문 ${q.trim()}`);
   return L.join('\n')}
 function frameLabel(R,f,i){const base=R.live_start_s;
@@ -794,7 +803,7 @@ function renderAI(box,rv,frames,usage){box.innerHTML='';const w=el('div','box');
     const h=el('h3',null,(m.title?m.title+' · ':'')+`장면 ${m.frame}`+(f?` · 영상 ${fmt(f.t)}`:''));
     const rt=RATING[String(m.rating||'').toLowerCase()];if(rt)h.appendChild(el('span','tag '+rt[1],rt[0]));card.appendChild(h);
     if(f){const im=el('img','thumb');im.src=f.url;im.alt=`장면 ${m.frame}`;im.onclick=()=>im.classList.toggle('big');card.appendChild(im)}
-    const dl=el('dl');[['상황',m.situation],['내 선택',m.choice],['더 나은 선택',m.better],['프로라면',m.pro],['이유',m.why]].forEach(([k,v])=>{if(!v)return;dl.appendChild(el('dt',null,k));dl.appendChild(el('dd',null,v))});
+    const dl=el('dl');[['상황',m.situation],['내 선택',m.choice],['더 나은 선택',m.better],['추천 스킬',m.skills],['프로라면',m.pro],['이유',m.why]].forEach(([k,v])=>{if(!v)return;dl.appendChild(el('dt',null,k));dl.appendChild(el('dd',null,v))});
     card.appendChild(dl);
     if(f){const b=el('button','ghost sm','영상에서 보기');b.style.marginTop='8px';b.onclick=()=>playAt(f.t-LEAD);card.appendChild(b)}
     w.appendChild(card)}
@@ -900,6 +909,89 @@ async function preview(){const info=$('pvInfo');if(busy)return;
   }catch(e){info.textContent=e.message||'미리보기 중 오류가 발생했습니다.'}
   busy=false;updateAIState()}
 
+/* ---------- 상황별 스킬 추천 ----------
+   요원별 스킬은 [한국어 기능 이름, 공식 영문 이름, 성격 태그, 궁극기 여부].
+   태그 flash 섬광·시야 방해, smoke 연막, wall 벽, recon 정찰, molly 장판·투척 피해, slow 둔화, stun 기절·억제·포박,
+   trap 함정, heal 회복, revive 부활, move 이동기, decoy 페이크, self 자기 강화, stim 자극제, anti 스킬 파괴, duel 결투, plant 설치 보조 */
+const KIT={
+  'Jett':[['연막','Cloudburst',['smoke']],['상승','Updraft',['move']],['대시','Tailwind',['dash','move']],['칼날 궁극기','Blade Storm',['duel'],1]],
+  'Phoenix':[['화염벽','Blaze',['wall','molly']],['화염 장판','Hot Hands',['molly','heal']],['섬광','Curveball',['flash']],['부활 진입 궁극기','Run it Back',['duel'],1]],
+  'Reyna':[['시야 방해 눈','Leer',['flash']],['흡수 회복','Devour',['self']],['회피','Dismiss',['move','self']],['여제 궁극기','Empress',['duel'],1]],
+  'Raze':[['폭발 봇','Boom Bot',['molly','recon']],['폭발 팩','Blast Pack',['dash','move','molly']],['수류탄','Paint Shells',['molly']],['로켓 궁극기','Showstopper',['molly','duel'],1]],
+  'Yoru':[['분신 섬광','Fakeout',['decoy','flash']],['섬광','Blindside',['flash']],['순간이동','Gatecrash',['move','decoy']],['차원 이동 궁극기','Dimensional Drift',['recon','move'],1]],
+  'Neon':[['질주 벽','Fast Lane',['wall','smoke']],['기절 볼트','Relay Bolt',['stun']],['질주','High Gear',['dash','move']],['오버드라이브 궁극기','Overdrive',['duel'],1]],
+  'Iso':[['전진 방벽','Contingency',['wall']],['약화 투사체','Undercut',['stun']],['보호막','Double Tap',['self']],['결투 궁극기','Kill Contract',['duel'],1]],
+  'Waylay':[['둔화 폭발','Saturate',['slow']],['빛 대시','Lightspeed',['dash','move']],['복귀 표식','Refract',['move','self']],['둔화 돌진 궁극기','Convergent Paths',['slow','stun'],1]],
+  'Hush':[['앵커 이동','Flow',['dash','move']],['섬광','Flashbulb',['flash']],['끌어당겨 기절','Displacement',['stun']],['공중 부양 궁극기','Suspension',['stun'],1]],
+  'Sova':[['올빼미 드론','Owl Drone',['recon']],['충격 화살','Shock Bolt',['molly']],['정찰 화살','Recon Bolt',['recon']],['관통 사격 궁극기',"Hunter's Fury",['recon','molly'],1]],
+  'Breach':[['벽 너머 피해','Aftershock',['molly']],['벽 너머 섬광','Flashpoint',['flash']],['단층 기절','Fault Line',['stun']],['광역 기절 궁극기','Rolling Thunder',['stun'],1]],
+  'Skye':[['회복','Regrowth',['heal']],['정찰 동물','Trailblazer',['recon','stun']],['섬광 새','Guiding Light',['flash']],['추적자 궁극기','Seekers',['recon','flash'],1]],
+  'KAY/O':[['수류탄','FRAG/ment',['molly']],['섬광','FLASH/drive',['flash']],['스킬 억제 칼','ZERO/point',['stun','recon']],['억제 궁극기','NULL/cmd',['stun'],1]],
+  'Fade':[['추적귀','Prowler',['recon','flash']],['포획','Seize',['slow','stun']],['정찰 눈','Haunt',['recon']],['황혼 궁극기','Nightfall',['recon'],1]],
+  'Gekko':[['장판','Mosh Pit',['molly']],['윙맨','Wingman',['stun','plant']],['섬광','Dizzy',['flash']],['붙잡기 궁극기','Thrash',['stun'],1]],
+  'Tejo':[['정찰 드론','Stealth Drone',['recon','stun']],['기절탄','Special Delivery',['stun']],['유도 미사일','Guided Salvo',['molly']],['폭격 궁극기','Armageddon',['molly'],1]],
+  'Brimstone':[['자극제 신호기','Stim Beacon',['stim']],['소이탄','Incendiary',['molly']],['연막','Sky Smoke',['smoke']],['궤도 폭격 궁극기','Orbital Strike',['molly'],1]],
+  'Viper':[['독 장판','Snake Bite',['molly']],['독구름','Poison Cloud',['smoke']],['독 장막','Toxic Screen',['smoke','wall']],['독 구덩이 궁극기',"Viper's Pit",['smoke'],1]],
+  'Omen':[['순간이동','Shrouded Step',['move']],['시야 방해','Paranoia',['flash']],['연막','Dark Cover',['smoke']],['전역 순간이동 궁극기','From the Shadows',['move','decoy'],1]],
+  'Astra':[['끌어당기기','Gravity Well',['stun']],['기절 파동','Nova Pulse',['stun']],['연막','Nebula',['smoke']],['장벽 궁극기','Cosmic Divide',['wall'],1]],
+  'Harbor':[['시야 방해 폭발','Storm Surge',['flash','slow']],['물벽','High Tide',['wall','smoke','slow']],['물방울 연막','Cove',['smoke']],['파도 궁극기','Reckoning',['flash','slow'],1]],
+  'Clove':[['처치 후 강화','Pick-me-up',['self']],['약화 투척','Meddle',['molly']],['연막','Ruse',['smoke']],['자가 부활 궁극기','Not Dead Yet',['self'],1]],
+  'Miks':[['기절·회복 펄스','M-pulse',['stun','heal']],['아군 자극','Harmonize',['stim']],['연막','Waveform',['smoke']],['광역 둔화 궁극기','Bassquake',['stun','slow'],1]],
+  'Sage':[['장벽','Barrier Orb',['wall']],['둔화','Slow Orb',['slow']],['회복','Healing Orb',['heal']],['부활 궁극기','Resurrection',['revive'],1]],
+  'Cypher':[['와이어','Trapwire',['trap']],['연막 케이지','Cyber Cage',['smoke']],['카메라','Spycam',['recon']],['위치 탈취 궁극기','Neural Theft',['recon'],1]],
+  'Killjoy':[['나노스웜','Nanoswarm',['molly','trap']],['알람봇','ALARMBOT',['trap']],['포탑','TURRET',['trap','recon']],['봉쇄 궁극기','Lockdown',['stun'],1]],
+  'Chamber':[['둔화 함정','Trademark',['trap','slow']],['권총','Headhunter',['duel']],['순간이동','Rendezvous',['move']],['저격 궁극기','Tour De Force',['duel'],1]],
+  'Deadlock':[['차단 장벽','Barrier Mesh',['wall']],['음파 센서','Sonic Sensor',['trap','stun']],['중력 그물','GravNet',['slow']],['포획 궁극기','Annihilation',['stun'],1]],
+  'Vyse':[['가시 덤불','Razorvine',['trap','slow','molly']],['벽 함정','Shear',['trap','wall']],['섬광 장미','Arc Rose',['flash']],['무기 봉쇄 궁극기','Steel Garden',['stun'],1]],
+  'Veto':[['순간이동 표식','Crosscut',['move']],['묶기 함정','Chokehold',['trap','slow']],['스킬 파괴','Interceptor',['anti']],['면역 궁극기','Evolution',['self'],1]]};
+const TAGKO={flash:'섬광',smoke:'연막',wall:'벽',recon:'정찰',molly:'장판·투척',slow:'둔화',stun:'기절·억제',trap:'함정',heal:'회복',revive:'부활',move:'이동기',dash:'돌진기',decoy:'페이크',self:'자기 강화',stim:'자극제',anti:'스킬 파괴',duel:'결투',plant:'설치 보조'};
+/* 상황별로 먼저 쓸 스킬 성격(앞에 있을수록 우선)과 쓰는 방법 */
+const SIT={
+  entry:{label:'공격 · 정보 싸움',tags:{recon:'먼저 써서 첫 교전 전에 적 위치를 확인하세요.',flash:'피킹 직전에 써서 각을 지우고 바로 교전하세요.',stun:'수비가 몰린 각에 써서 흔든 뒤 들어가세요.',smoke:'교차 사선을 끊어 한 방향만 상대하세요.',dash:'섬광이나 연막과 동시에 써서 사이트 안쪽까지 한 번에 들어가세요.',stim:'진입 직전에 팀에 쓰세요.',molly:'구석 자리를 피해로 밀어내세요.',trap:'뒤쪽 측면에 깔아 플랭크를 막으세요.',decoy:'페이크로 수비 시선을 돌리세요.',move:'정보를 본 뒤 빠르게 자리를 잡는 데 쓰세요.',duel:'첫 교전을 이기는 데 쓰세요.'}},
+  hold:{label:'수비 · 사이트 지키기',tags:{trap:'측면과 길목에 깔아 진입을 미리 알아채세요.',recon:'첫 교전 전에 진입 방향을 확인하세요.',slow:'진입로에 써서 진입 속도를 늦추세요.',molly:'진입 소리가 나면 입구에 던져 시간을 끄세요.',wall:'사선을 막아 한 방향만 받으세요.',smoke:'초반 진입로를 막아 시간을 버세요.',flash:'재피크 전에 써서 유리하게 다시 싸우세요.',anti:'상대가 진입 스킬을 쓰는 타이밍에 맞춰 두세요.'}},
+  adv_atk:{label:'공격 · 인원 우위, 설치 전',tags:{smoke:'남은 수비 사선을 끊고 함께 설치 자리로 가세요.',flash:'팀원과 같은 타이밍에 써서 동시에 들어가세요.',recon:'남은 적 위치부터 확인하고 움직이세요.',stun:'설치 전에 마지막 각을 정리하세요.',dash:'혼자 앞서 나가지 말고 팀이 들어갈 때 같이 쓰세요.',stim:'함께 들어가기 직전에 쓰세요.',wall:'설치 자리 사선을 막으세요.',plant:'안전하게 설치를 맡기세요.',trap:'뒤쪽 측면에 깔아 플랭크를 막으세요.'}},
+  dis_atk:{label:'공격 · 인원 열세',tags:{smoke:'사선을 끊고 한곳에 모여 다시 실행하세요.',recon:'혼자 싸우지 말고 위치부터 확인하세요.',flash:'한 명씩 상대할 수 있는 각에서만 쓰세요.',decoy:'페이크로 수비를 흩어 놓으세요.',move:'불리한 각을 피해 자리를 옮기세요.'}},
+  post:{label:'공격 · 설치 후',tags:{molly:'해체 소리가 나면 스파이크 위에 던져 해체를 끊으세요.',slow:'스파이크 주변에 써서 해체 진입을 늦추세요.',trap:'스파이크 근처에 깔아 해체 시도를 알아채세요.',smoke:'리테이크 진입로를 막아 시간을 버세요.',wall:'리테이크 사선을 하나 막으세요.',recon:'리테이크 오는 방향을 확인하세요.',stun:'해체하는 적을 끊는 데 쓰세요.',flash:'해체하려는 적에게 고개를 내밀기 전에 쓰세요.'},note:'해체를 끊는 스킬은 해체 소리가 날 때까지 아껴 두세요.'},
+  adv_def:{label:'수비 · 인원 우위, 설치 전',tags:{trap:'측면을 막아 두고 남은 적을 기다리세요.',recon:'찾아 나서지 말고 스킬로 위치를 확인하세요.',molly:'진입하는 적에게 던져 시간을 끄세요.',slow:'진입로에 써서 시간을 끄세요.',smoke:'남은 적의 진입로를 막아 시간을 버세요.'},note:'시간이 우리 편입니다. 스킬로 시간을 끄세요.'},
+  dis_def:{label:'수비 · 인원 열세',tags:{slow:'진입로를 늦춰 지원 올 시간을 버세요.',molly:'설치를 끊거나 진입을 늦추는 데 쓰세요.',smoke:'설치 자리 사선을 끊고 지원을 기다리세요.',trap:'혼자 지키는 쪽 측면에 깔아 두세요.',recon:'무리하게 싸우지 말고 위치만 알려 주세요.'},note:'혼자 막기보다 시간을 끌고 리테이크에 합류하는 것도 방법입니다.'},
+  retake:{label:'수비 · 리테이크',tags:{recon:'들어가기 전에 써서 숨은 적 위치를 확인하세요.',flash:'다 같이 들어가는 순간에 맞춰 쓰세요.',stun:'스파이크 주변 자리를 흔드세요.',smoke:'스파이크 주변 사선을 끊고 해체 자리를 만드세요.',anti:'설치 후 깔린 상대 스킬을 먼저 지우세요.',molly:'숨기 좋은 구석을 피해로 정리하세요.',wall:'한쪽 사선을 막고 해체하세요.',stim:'들어가기 직전에 쓰세요.',heal:'들어가기 전에 체력을 채우세요.',revive:'인원을 맞춘 뒤 들어가세요.',plant:'해체를 맡기세요.'},note:'해체 시작 마감은 설치 후 38초입니다.'},
+  clutch:{label:'클러치',tags:{smoke:'설치나 해체 자리를 가려 시간을 버세요.',recon:'남은 적 위치를 하나씩 확인하세요.',decoy:'페이크로 상대를 먼저 움직이게 하세요.',move:'위치를 바꿔 한 명씩 상대하세요.',flash:'한 명과 싸우는 순간에만 쓰세요.',molly:'설치나 해체를 끊는 데 쓰세요.',duel:'한 명씩 상대할 때 쓰세요.',self:'첫 교전에서 이점을 만드는 데 쓰세요.',heal:'다음 교전 전에 체력을 채우세요.'}},
+  timeout:{label:'공격 · 남은 40초',tags:{smoke:'지금 바로 사이트 사선을 끊고 실행하세요.',flash:'진입과 동시에 쓰세요.',dash:'연막이 깔리는 순간 사이트 안으로 들어가세요.',stun:'설치 자리를 정리하세요.',stim:'진입과 동시에 쓰세요.',recon:'진입 직전에 한 번만 확인하세요.',move:'빠르게 사이트로 들어가세요.',plant:'설치를 맡기세요.'},note:'남은 스킬을 아끼지 말고 지금 다 쓰세요.'},
+  antieco:{label:'상대 세이브 라운드',tags:{recon:'거리를 둔 채 위치를 먼저 확인하세요.',molly:'샷건이 숨기 좋은 구석을 정리하세요.',slow:'근거리 돌진을 늦추세요.',flash:'근거리 각을 지우고 확인하세요.',smoke:'근거리 각 하나를 막고 남은 쪽만 확인하세요.',trap:'측면 러시에 대비하세요.',wall:'근거리 길목 하나를 막으세요.'}}};
+const abName=ab=>`${ab[0]}(${ab[1]})`;
+function myKit(){const a=findAgent($('agent').value);return a&&KIT[a[1]]?{a,kit:KIT[a[1]]}:null}
+function skillAdvice(key){const s=SIT[key];if(!s)return null;const tags=Object.keys(s.tags),me=myKit(),lines=[];
+  if(me){const used=new Set();
+    for(const tg of tags){const ab=me.kit.find(x=>!x[3]&&!used.has(x)&&x[2].includes(tg));if(ab){used.add(ab);lines.push(`${abName(ab)} · ${s.tags[tg]}`)}if(lines.length>=2)break}
+    const ult=me.kit.find(x=>x[3]),ut=ult&&tags.slice(0,6).find(tg=>ult[2].includes(tg));
+    if(ut)lines.push(`궁극기가 있다면 ${abName(ult)} · ${s.tags[ut]}`);
+    if(!lines.length)lines.push(`${me.a[0]}의 스킬로는 이 상황에 바로 쓸 것이 적습니다. 총 싸움 위치를 잡고 팀원 스킬 타이밍에 맞추세요.`)}
+  else tags.slice(0,2).forEach(tg=>lines.push(`${TAGKO[tg]} 스킬 · ${s.tags[tg]}`));
+  const mine=me?me.a[0]:null,team=readTeam('allyAgents').map(findAgent).filter(a=>a&&a[0]!==mine&&KIT[a[1]]);
+  for(const tg of tags.slice(0,3)){if(me&&me.kit.some(x=>!x[3]&&x[2].includes(tg)))continue;
+    let hit=null;for(const a of team){const ab=KIT[a[1]].find(x=>!x[3]&&x[2].includes(tg));if(ab){hit=[a,ab];break}}
+    if(hit){lines.push(`팀원 ${hit[0][0]}의 ${abName(hit[1])}에 타이밍을 맞추세요.`);break}}
+  return {key,label:s.label,lines,note:s.note||''}}
+function buyAdvice(R){const c=R.eco.rec.code,me=myKit();if(!c)return null;
+  const core=me&&me.kit.find(x=>!x[3]&&x[2].some(t=>['smoke','recon','flash','trap'].includes(t))),ct=core?abName(core):'정보나 연막 스킬';
+  const t=c==='save'?`세이브 라운드라도 ${ct} 하나쯤 사 두면 정보와 시간을 벌 수 있습니다.`
+    :c==='pistol'?`권총, 방어구, 스킬 사이에서 예산을 나누세요. 첫 교전에는 ${ct} 같은 핵심 스킬이 큰 차이를 만듭니다.`
+    :c==='half'?`총을 먼저 사고 남는 돈으로 ${ct}부터 채우세요.`
+    :`스킬을 모두 채우세요. 이번 라운드는 ${ct}도 아끼지 말고 쓰세요.`;
+  return {key:'buy',label:'구매 단계',lines:[t],note:me?'':'맨 위에 내 요원을 적으면 내 스킬 이름으로 추천합니다.'}}
+function sitAt(R,t){const side=R.eco.side,live=R.live_start_s;if(!side)return null;if(live==null||t<live)return 'buy';
+  const al=aliveAt(R,t),a=al?al.a:5,e=al?al.e:5,pl=R.plant_s!=null&&t>=R.plant_s;if(a===0||e===0)return null;
+  if(a===1&&e>=2)return 'clutch';if(pl)return side==='atk'?'post':'retake';
+  const pv=lastResult&&lastResult.rounds.find(x=>x.round===R.round-1);
+  if((R.round===2||R.round===14)&&pv&&pv.winner==='ally'&&a>=e)return 'antieco';
+  if(side==='atk'){if(t-live>=60)return 'timeout';return a>e?'adv_atk':a<e?'dis_atk':'entry'}
+  return a>e?'adv_def':a<e?'dis_def':'hold'}
+function sitHead(R,t,key){const live=R.live_start_s,al=aliveAt(R,t),L=[];
+  if(key!=='buy'&&live!=null){if(R.plant_s!=null&&t>=R.plant_s)L.push(`폭발까지 ${Math.max(0,Math.floor(45-(t-R.plant_s)))}초`);else L.push(`남은 시간 ${Math.max(0,Math.floor(100-(t-live)))}초`)}
+  if(al)L.push(`생존 ${al.a}대${al.e}`);return L.length?' · '+L.join(' · '):''}
+function skillsFor(R,key){return key==='buy'?buyAdvice(R):skillAdvice(key)}
+function skillLines(sk){return sk?[...sk.lines,sk.note].filter(Boolean).join('\n'):''}
+
 /* ---------- 영상 리뷰: 시점별 판단(cue)과 아쉬운 라운드 ---------- */
 const P=$('player'),HOLD=12,LEAD=4;
 const KIND={critical:'치명적',mistake:'아쉬움',good:'잘함',info:'참고'};
@@ -923,43 +1015,45 @@ function advBetter(R,t){const side=R.eco.side,pl=R.plant_s!=null&&R.plant_s<=t;
   return '혼자 찾아 나서지 말고 뭉쳐서 같은 타이밍에 움직이세요. 시간이 어느 쪽 편인지 먼저 따지세요.'}
 function reviewRound(R,prev){
   const out=[],e=R.eco,sp=R.spike,al=R.alive,live=R.live_start_s,w=R.winner,lost=w==='enemy',side=e.side;
-  const add=o=>out.push({round:R.round,w:0,why:'',better:'',pro:'',cue:true,...o,t:Math.max(R.start_s,Math.min(o.t,R.end_s-.3))});
+  const add=o=>{const q={round:R.round,w:0,why:'',better:'',pro:'',cue:true,...o,t:Math.max(R.start_s,Math.min(o.t,R.end_s-.3))};
+    if(q.sit&&!q.skills)q.skills=skillsFor(R,q.sit);out.push(q)};
+  const advSit=t=>{const pl=R.plant_s!=null&&R.plant_s<=t;return side==='atk'?(pl?'post':'adv_atk'):side==='def'?(pl?'retake':'adv_def'):null};
   /* 구매 */
-  if(e.rec.code==='pistol')add({t:R.start_s+1,kind:'info',title:'피스톨 라운드',why:e.rec.reason});
+  if(e.rec.code==='pistol')add({t:R.start_s+1,kind:'info',title:'피스톨 라운드',why:e.rec.reason,sit:'buy'});
   else if(e.rec.code){const v=e.verdict,kind=v.lv==='bad'?'mistake':v.lv==='good'?'good':'info';
     add({t:R.start_s+1,kind,w:v.lv==='bad'?3:0,title:`구매 · ${BUY[e.rec.code]} 권장`+(e.act?` · 실제 ${BUY[e.act.code]}`:''),
-      why:[e.rec.reason,e.enemy?`상대 경제 추정. ${e.enemy}`:''].filter(Boolean).join(' '),better:v.lv==='good'?'':v.text||'',pro:v.lv==='bad'||v.lv==='minor'?PRO.eco:''})}
+      why:[e.rec.reason,e.enemy?`상대 경제 추정. ${e.enemy}`:''].filter(Boolean).join(' '),better:v.lv==='good'?'':v.text||'',pro:v.lv==='bad'||v.lv==='minor'?PRO.eco:'',sit:'buy'})}
   if(lost&&(R.round===2||R.round===14)&&prev&&prev.winner==='ally')
-    add({t:live!=null?live:R.start_s+1,kind:'mistake',w:4,title:'상대 세이브 라운드 패배',why:'피스톨을 이긴 뒤 상대가 세이브할 가능성이 높은 라운드를 내줬습니다.',better:'상대가 샷건이나 셰리프로 근거리를 노리니 거리를 두고 싸우고, 혼자 앞서 나가지 마세요.',pro:PRO.antieco});
+    add({t:live!=null?live:R.start_s+1,kind:'mistake',w:4,title:'상대 세이브 라운드 패배',why:'피스톨을 이긴 뒤 상대가 세이브할 가능성이 높은 라운드를 내줬습니다.',better:'상대가 샷건이나 셰리프로 근거리를 노리니 거리를 두고 싸우고, 혼자 앞서 나가지 마세요.',pro:PRO.antieco,sit:'antieco'});
   /* 생존 인원 */
   if(al&&live!=null){const tl=al.timeline;
     if(tl.length>1){const s=tl[1];
-      if(al.first==='ally')add({t:s.t,kind:lost?'mistake':'info',w:lost?2:0,title:`첫 데스 · ${s.a}대${s.e}`,why:'첫 교전에서 먼저 잃어 인원 열세로 라운드를 풀어야 했습니다.',better:'첫 교전은 섬광이나 정보 스킬을 먼저 쓰고, 팀원이 바로 트레이드할 수 있는 거리에서 하세요.',pro:PRO.first});
-      else if(al.first==='enemy')add({t:s.t,kind:'good',title:`첫 킬 · ${s.a}대${s.e}`,why:'첫 교전을 이겨 수적 우위로 시작했습니다.',better:'우위일 때는 서두르지 말고 팀과 같은 타이밍에 움직이세요.',pro:PRO.adv});
+      if(al.first==='ally')add({t:s.t,kind:lost?'mistake':'info',w:lost?2:0,title:`첫 데스 · ${s.a}대${s.e}`,why:'첫 교전에서 먼저 잃어 인원 열세로 라운드를 풀어야 했습니다.',better:'첫 교전은 섬광이나 정보 스킬을 먼저 쓰고, 팀원이 바로 트레이드할 수 있는 거리에서 하세요.',pro:PRO.first,sit:side==='def'?'hold':side==='atk'?'entry':null});
+      else if(al.first==='enemy')add({t:s.t,kind:'good',title:`첫 킬 · ${s.a}대${s.e}`,why:'첫 교전을 이겨 수적 우위로 시작했습니다.',better:'우위일 때는 서두르지 말고 팀과 같은 타이밍에 움직이세요.',pro:PRO.adv,sit:advSit(s.t)});
       else add({t:s.t,kind:'info',title:`첫 교전 맞교환 · ${s.a}대${s.e}`,why:'첫 교전이 맞교환으로 끝났습니다. 트레이드가 된 것은 좋은 신호입니다.'})}
     const pk=tl.find(s=>s.a-s.e===al.max_adv);
-    if(lost&&pk&&al.max_adv>=2)add({t:pk.t,kind:'critical',w:5,title:`${pk.a}대${pk.e} 우위 후 패배`,why:`${pk.a-pk.e}명 앞선 상황에서 라운드를 내줬습니다.`,better:advBetter(R,pk.t),pro:PRO.adv});
-    else if(lost&&pk&&al.max_adv===1)add({t:pk.t,cue:false,kind:'mistake',w:1.5,title:'우위를 지키지 못함',why:`${pk.a}대${pk.e}로 앞선 적이 있었지만 라운드를 내줬습니다.`,better:advBetter(R,pk.t),pro:PRO.adv});
+    if(lost&&pk&&al.max_adv>=2)add({t:pk.t,kind:'critical',w:5,title:`${pk.a}대${pk.e} 우위 후 패배`,why:`${pk.a-pk.e}명 앞선 상황에서 라운드를 내줬습니다.`,better:advBetter(R,pk.t),pro:PRO.adv,sit:advSit(pk.t)});
+    else if(lost&&pk&&al.max_adv===1)add({t:pk.t,cue:false,kind:'mistake',w:1.5,title:'우위를 지키지 못함',why:`${pk.a}대${pk.e}로 앞선 적이 있었지만 라운드를 내줬습니다.`,better:advBetter(R,pk.t),pro:PRO.adv,sit:advSit(pk.t)});
     const cl=tl.find(s=>s.a===1&&s.e>=2);
-    if(cl)add({t:cl.t,kind:w==='ally'?'good':'info',title:w==='ally'?`1대${cl.e} 클러치 성공`:`1대${cl.e} 클러치 상황`,why:w==='ally'?'혼자 남은 상황을 뒤집었습니다.':'혼자 남아 여러 명을 상대해야 했습니다.',better:CLUTCH,pro:PRO.clutch})}
+    if(cl)add({t:cl.t,kind:w==='ally'?'good':'info',title:w==='ally'?`1대${cl.e} 클러치 성공`:`1대${cl.e} 클러치 상황`,why:w==='ally'?'혼자 남은 상황을 뒤집었습니다.':'혼자 남아 여러 명을 상대해야 했습니다.',better:CLUTCH,pro:PRO.clutch,sit:'clutch'})}
   /* 스파이크 */
   if(live!=null&&side){const p=R.plant_s,rem=sp.remain_at_plant_s;
     if(side==='atk'){
       if(p!=null){const late=rem!=null&&rem<20;
-        add({t:p,kind:late?(lost?'mistake':'info'):w==='ally'?'good':'info',w:late&&lost?1.5:0,title:`${late?'늦은 설치':'스파이크 설치'} · 남은 ${rem}초`,why:late?'남은 시간이 적을 때 설치해 자리 잡을 여유가 부족했습니다.':'설치했습니다. 이제 시간은 우리 편입니다.',better:POST,pro:PRO.post});
-        if(sp.code==='defused')add({t:R.end_s-7.5,kind:'mistake',w:4,title:'해체 허용',why:`설치 후 약 ${Math.round(R.end_s-p)}초 만에 해체당했습니다.`,better:'해체 소리가 나면 숨어 있던 각에서 동시에 견제하세요. 한 명씩 확인하러 나가면 각개격파당합니다.',pro:PRO.post})}
-      else if(sp.code==='timeout')add({t:live+60,kind:'critical',w:4,title:'남은 40초 · 실행 결정 시점',why:'이후 스파이크를 설치하지 못하고 시간이 끝났습니다.',better:'지금 실행 사이트를 정해야 합니다. 정보가 부족해도 진입과 설치(4초)에 걸리는 시간을 거꾸로 계산해 움직이세요.',pro:PRO.timing})}
+        add({t:p,kind:late?(lost?'mistake':'info'):w==='ally'?'good':'info',w:late&&lost?1.5:0,title:`${late?'늦은 설치':'스파이크 설치'} · 남은 ${rem}초`,why:late?'남은 시간이 적을 때 설치해 자리 잡을 여유가 부족했습니다.':'설치했습니다. 이제 시간은 우리 편입니다.',better:POST,pro:PRO.post,sit:'post'});
+        if(sp.code==='defused')add({t:R.end_s-7.5,kind:'mistake',w:4,title:'해체 허용',why:`설치 후 약 ${Math.round(R.end_s-p)}초 만에 해체당했습니다.`,better:'해체 소리가 나면 숨어 있던 각에서 동시에 견제하세요. 한 명씩 확인하러 나가면 각개격파당합니다.',pro:PRO.post,sit:'post'})}
+      else if(sp.code==='timeout')add({t:live+60,kind:'critical',w:4,title:'남은 40초 · 실행 결정 시점',why:'이후 스파이크를 설치하지 못하고 시간이 끝났습니다.',better:'지금 실행 사이트를 정해야 합니다. 정보가 부족해도 진입과 설치(4초)에 걸리는 시간을 거꾸로 계산해 움직이세요.',pro:PRO.timing,sit:'timeout'})}
     else if(p!=null){
-      add({t:p,kind:'info',title:`상대 설치 · 해체 시작 마감 영상 ${fmt(p+38)}`,why:'폭발까지 45초, 해체에 7초가 걸리므로 설치 후 38초 안에 해체를 시작해야 합니다.',better:'흩어진 인원을 모으고 스킬을 함께 쓸 타이밍을 맞추세요.',pro:PRO.retake});
+      add({t:p,kind:'info',title:`상대 설치 · 해체 시작 마감 영상 ${fmt(p+38)}`,why:'폭발까지 45초, 해체에 7초가 걸리므로 설치 후 38초 안에 해체를 시작해야 합니다.',better:'흩어진 인원을 모으고 스킬을 함께 쓸 타이밍을 맞추세요.',pro:PRO.retake,sit:'retake'});
       if(sp.code==='retake')add({t:R.end_s-7.5,kind:'good',title:'리테이크 성공',why:sp.text});
       else if(sp.code==='exploded'){const save=al&&al.end.a>0&&al.end.a<al.end.e;
-        add({t:p+30,kind:'mistake',w:save?1:3,title:'해체 시작 마감 직전',why:save?'인원이 밀린 채로 폭발했습니다. 무기를 지키려는 판단이었다면 합리적일 수 있습니다.':'해체를 시작하지 못하고 폭발했습니다.',better:'해체가 가능하면 지금 시작해야 합니다. 하프 해체(3.5초)를 먼저 걸어 두면 나머지는 3.5초입니다.',pro:PRO.retake})}
+        add({t:p+30,kind:'mistake',w:save?1:3,title:'해체 시작 마감 직전',why:save?'인원이 밀린 채로 폭발했습니다. 무기를 지키려는 판단이었다면 합리적일 수 있습니다.':'해체를 시작하지 못하고 폭발했습니다.',better:'해체가 가능하면 지금 시작해야 합니다. 하프 해체(3.5초)를 먼저 걸어 두면 나머지는 3.5초입니다.',pro:PRO.retake,sit:'retake'})}
       else if(sp.code==='retake_fail'){const d=al&&al.events.find(x=>x.team==='ally'&&x.t>p);
-        add({t:d?d.t:R.end_s-3,kind:'mistake',w:2,title:'리테이크 실패',why:'리테이크 중 전멸했습니다.',better:'한 명씩 들어가지 말고 인원을 모아 스킬을 함께 쓰며 동시에 진입하세요.',pro:PRO.retake})}}}
+        add({t:d?d.t:R.end_s-3,kind:'mistake',w:2,title:'리테이크 실패',why:'리테이크 중 전멸했습니다.',better:'한 명씩 들어가지 말고 인원을 모아 스킬을 함께 쓰며 동시에 진입하세요.',pro:PRO.retake,sit:'retake'})}}}
   /* AI 코칭 결과 */
   if(R.ai&&R.ai_frames)for(const m of R.ai.moments||[]){const t=R.ai_frames[(m.frame|0)-1];if(t==null)continue;
     const r=String(m.rating||'').toLowerCase(),kind=r==='critical'?'critical':r==='mistake'?'mistake':r==='good'?'good':'info';
-    add({t,kind,src:'ai',w:kind==='critical'?3:kind==='mistake'?1.5:0,title:'AI · '+(m.title||(RATING[r]?RATING[r][0]:'장면')),sit:m.situation||'',choice:m.choice||'',why:m.why||'',better:m.better||'',pro:m.pro||''})}
+    add({t,kind,src:'ai',w:kind==='critical'?3:kind==='mistake'?1.5:0,title:'AI · '+(m.title||(RATING[r]?RATING[r][0]:'장면')),situation:m.situation||'',choice:m.choice||'',why:m.why||'',better:m.better||'',pro:m.pro||'',skills:m.skills?{key:'ai',label:'AI 추천',lines:[m.skills],note:''}:null})}
   /* 아쉬움 점수 */
   let score=out.reduce((s,o)=>s+o.w,0);
   if(lost&&score>0){const imp=R.round>=25?'연장전 라운드였습니다.':R.score_before[1]===12?'상대 매치 포인트였습니다.':R.round===12?'전반 마지막 라운드였습니다.':null;
@@ -996,18 +1090,27 @@ function onTime(){const t=P.currentTime||0,D=tlDur();if(D)$('ph').style.left=Mat
   const R=roundAt(t),q=R?activeAt(t,R):null,show=$('ovOn').checked&&!!R;$('ov').hidden=!show;
   if(show){const al=aliveAt(R,t);
     $('ovH').textContent=`${R.round}R · ${R.score_before.join(':')}`+(R.eco.side?` · ${SIDE[R.eco.side]}`:'')+(al?` · 생존 ${al.a}대${al.e}`:'');
-    const oc=$('ovC');oc.hidden=!q;if(q){oc.className='ovc k-'+q.kind;$('ovT').textContent=`${KIND[q.kind]} · ${q.title}`;$('ovB').textContent=q.better||q.why;$('ovB').hidden=!(q.better||q.why)}}
-  const key=(R?R.round:'-')+'/'+(q?q.id:'-');if(key!==nowKey){nowKey=key;renderNow(R,q)}}
+    const oc=$('ovC');oc.hidden=!q;if(q){oc.className='ovc k-'+q.kind;$('ovT').textContent=`${KIND[q.kind]} · ${q.title}`;$('ovB').textContent=q.better||q.why;$('ovB').hidden=!(q.better||q.why);
+      const s1=q.skills&&q.skills.lines[0];$('ovS').textContent=s1?'스킬 · '+s1:'';$('ovS').hidden=!s1}}
+  const sk=R?sitAt(R,t):null,key=(R?R.round:'-')+'/'+(q?q.id:'-')+'/'+(sk||'-')+'/'+($('agent').value.trim());
+  if(key!==nowKey){nowKey=key;renderNow(R,q,sk)}
+  const sh=$('sitHead');if(sh&&R&&sk)sh.textContent=sitHead(R,t,sk)}
 function cueCard(q,R){const d=el('div','moment cueCard k-'+q.kind),h=el('h3',null,q.title);h.appendChild(el('span','tag k',KIND[q.kind]));d.appendChild(h);
   const live=R.live_start_s;d.appendChild(el('p','note',`영상 ${fmt(q.t)}`+(live!=null?(q.t>=live?` · 라운드 시작 ${fmt(q.t-live)} 후`:' · 구매 단계'):'')));
   const good=q.kind==='good',dl=el('dl');
-  [['상황',q.sit],['내 선택',q.choice],[good?'잘한 점':q.kind==='info'?'설명':'왜 아쉬운가',q.why],[good?'유지할 점':'더 나은 선택',q.better],['프로라면',q.pro]].forEach(([k,v])=>{if(!v)return;dl.appendChild(el('dt',null,k));dl.appendChild(el('dd',null,v))});
+  [['상황',q.situation],['내 선택',q.choice],[good?'잘한 점':q.kind==='info'?'설명':'왜 아쉬운가',q.why],[good?'유지할 점':'더 나은 선택',q.better],['추천 스킬',skillLines(q.skills)],['프로라면',q.pro]].forEach(([k,v])=>{if(!v)return;dl.appendChild(el('dt',null,k));dl.appendChild(el('dd',k==='추천 스킬'?'pre':null,v))});
   d.appendChild(dl);return d}
-function renderNow(R,q){const box=$('now');box.innerHTML='';
+function sitBox(R,key){const sk=skillsFor(R,key),d=el('div','sitBox');if(!sk)return d;
+  const h=el('div');h.appendChild(el('b',null,`지금 상황 · ${sk.label}`));const sh=el('span','note');sh.id='sitHead';sh.textContent=sitHead(R,P.currentTime,key);h.appendChild(sh);d.appendChild(h);
+  const ul=el('ul');sk.lines.forEach(x=>ul.appendChild(el('li',null,x)));d.appendChild(ul);if(sk.note)d.appendChild(el('p','note',sk.note));
+  if(!myKit()){const b=el('button','linkbtn','내 요원 적기');b.onclick=()=>{$('agent').scrollIntoView({behavior:'smooth',block:'center'});$('agent').focus()};const p=el('p','note','내 요원을 적으면 내 스킬 이름으로 추천합니다. ');p.appendChild(b);d.appendChild(p)}
+  return d}
+function renderNow(R,q,sk){const box=$('now');box.innerHTML='';
   if(!cuesReady){box.appendChild(el('p','note','분석이 끝나면 지금 보고 있는 장면에 대한 판단이 여기에 표시됩니다.'));return}
   if(!R){box.appendChild(el('p','note','첫 라운드가 시작되기 전 구간입니다.'));return}
   const res=R.winner==='ally'?'승':R.winner==='enemy'?'패':'결과 미확인';
   box.appendChild(el('h3',null,`${R.round}라운드 · ${R.score_before.join(':')}`+(R.eco.side?` · ${SIDE[R.eco.side]}`:'')+` · ${res}`+(R.regret&&R.regret.score>=2?` · 아쉬움 ${R.regret.score}`:'')));
+  if(sk)box.appendChild(sitBox(R,sk));else if(!R.eco.side)box.appendChild(el('p','note','시작 진영을 고르면 지금 상황에 맞는 스킬 추천이 나옵니다.'));
   if(q)box.appendChild(cueCard(q,R));
   else{const nx=(R.cues||[]).find(c=>c.t>P.currentTime);box.appendChild(el('p','note',nx?`이 라운드의 다음 판단은 영상 ${fmt(nx.t)}에 있습니다.`:'지금 구간에는 표시할 판단이 없습니다.'))}
   if(R.cues&&R.cues.length){const ul=el('ul','cues');
@@ -1123,7 +1226,9 @@ $('ratio').onchange=refresh;
 $('aiTop').onclick=coachTop;
 $('proGo').onclick=buildPro;
 $('ytLoad').onclick=loadYT;
-$('agent').addEventListener('input',proSearchLink);$('map').addEventListener('input',proSearchLink);proSearchLink();
+$('agent').addEventListener('input',proSearchLink);
+let skillTimer=null;const skillRefresh=()=>{clearTimeout(skillTimer);skillTimer=setTimeout(()=>{if(lastResult&&cuesReady)refreshReview()},400)};
+$('agent').addEventListener('input',skillRefresh);$('allyAgents').addEventListener('input',skillRefresh);$('map').addEventListener('input',proSearchLink);proSearchLink();
 $('cPrev').onclick=()=>stepCue(-1);$('cNext').onclick=()=>stepCue(1);$('cBad').onclick=()=>stepCue(1,true);
 $('rate').onchange=()=>{P.playbackRate=+$('rate').value};
 P.addEventListener('ratechange',()=>{if(+$('rate').value!==P.playbackRate)$('rate').value=String(P.playbackRate)});
